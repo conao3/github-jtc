@@ -62,7 +62,7 @@
               ]
             );
 
-            GIO_MODULE_PATH = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glib-networking}/lib/gio/modules";
+            GIO_EXTRA_MODULES = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glib-networking}/lib/gio/modules";
 
             shellHook = ''
               export PATH="$PWD/node_modules/.bin:$PATH"
