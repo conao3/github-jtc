@@ -41,6 +41,22 @@
             zlib
             stdenv.cc.cc.lib
           ];
+
+          tsrsPackage = "linux-${if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}-musl";
+          tsrsLockEntry =
+            pkgs.lib.findFirst (pkgs.lib.hasPrefix "    \"@tsrs/${tsrsPackage}\":")
+              (throw "bun.lock has no entry for @tsrs/${tsrsPackage}")
+              (pkgs.lib.splitString "\n" (builtins.readFile ./bun.lock));
+          tsrsLocked = builtins.match ".*\\[\"@tsrs/${tsrsPackage}@([^\"]+)\".*\"(sha512-[^\"]+)\".*" tsrsLockEntry;
+          tsrsStatic = pkgs.runCommand "tsrs-${tsrsPackage}" { } ''
+            mkdir $out
+            tar -xzf ${
+              pkgs.fetchurl {
+                url = "https://registry.npmjs.org/@tsrs/${tsrsPackage}/-/${tsrsPackage}-${builtins.elemAt tsrsLocked 0}.tgz";
+                hash = builtins.elemAt tsrsLocked 1;
+              }
+            } -C $out --strip-components=1
+          '';
         in
         {
           devShells.default = pkgs.mkShell {
@@ -62,10 +78,12 @@
               ]
             );
 
-            GIO_EXTRA_MODULES = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glib-networking}/lib/gio/modules";
-
             shellHook = ''
               export PATH="$PWD/node_modules/.bin:$PATH"
+            ''
+            + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+              export GIO_EXTRA_MODULES="${pkgs.glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+              export TSRS_BINARY="${tsrsStatic}/tsrs"
             '';
           };
 
