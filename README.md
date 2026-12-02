@@ -2,6 +2,8 @@
 
 A JTC-style GitHub frontend PoC.
 
+The `jtc` in the name stands for *Japanese Traditional Company*, a label for the dense, old-school enterprise UI style this frontend imitates.
+
 ## Screenshots
 
 ![Screenshot 1](.github/img/img-001.png)
