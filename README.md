@@ -35,14 +35,9 @@ This repository assumes the following deployment split:
 - `APP_REDIRECT_URI` optional
   Set this only if you want to hard-code the GitHub App callback URL.
 
-### GitHub secrets
+### Cloudflare Worker runtime secrets
 
-Set these as secrets of the `production` environment or of the repository.
-
-- `CLOUDFLARE_API_TOKEN`
-  Used for Worker deployment
-- `APP_CLIENT_SECRET`
-  GitHub App Client Secret
+Configure `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `ALLOWED_ORIGINS` directly in the Cloudflare Worker settings for `github-jtc-auth-broker` (Variables and secrets). GitHub Actions requires no Cloudflare or app client secrets.
 
 ### GitHub App settings
 
@@ -57,7 +52,7 @@ Set these as secrets of the `production` environment or of the repository.
 - `.github/workflows/deploy-pages.yml`
   Builds the site and deploys it to GitHub Pages in the `github-pages` environment
 - `.github/workflows/deploy-worker.yml`
-  Deploys the Cloudflare Worker in the `production` environment
+  Pushes `master` to the `deploy` branch in the `production` environment; Cloudflare Workers Builds deploys `workers/github-auth-broker` from the `deploy` branch
 
 Both deploy workflows run only by manual dispatch from `master`, which is the only branch the `github-pages` and `production` environments allow:
 
