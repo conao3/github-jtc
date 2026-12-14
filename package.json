@@ -20,10 +20,10 @@
     "desktop:build:stable": "bun run build && electrobun build --env=stable"
   },
   "dependencies": {
-    "@apollo/client": "^4.3.9",
+    "@apollo/client": "^4.3.11",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "clsx": "2.1.1",
     "electrobun": "1.16.0",
     "graphql": "^17.1.0",
@@ -43,11 +43,11 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "knip": "^6.53.0",
+    "knip": "^6.56.0",
     "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0",
-    "wrangler": "4.171.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "@fastify/busboy": "^3.2.4",
