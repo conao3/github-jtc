@@ -2,6 +2,8 @@ import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/client";
 import { RetryLink } from "@apollo/client/link/retry";
 
+import { getGitHubGraphqlUrl } from "./runtime.ts";
+
 let githubAccessToken: string | undefined;
 
 export function setGitHubAccessToken(accessToken: string | undefined): void {
@@ -51,7 +53,7 @@ function createGitHubApolloClient(): ApolloClient {
   });
 
   const httpLink = new HttpLink({
-    uri: import.meta.env.VITE_GITHUB_GRAPHQL_URL ?? "https://api.github.com/graphql",
+    uri: getGitHubGraphqlUrl(),
     fetch,
   });
 

@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
 
 import { useAuthSession } from "../app/auth.tsx";
+import { buildCommitBars, toGitTimestamp } from "../app/commitDates.ts";
 import { CursorPager, useCursorPagerState } from "../app/components/CursorPager.tsx";
 import { GitHubInlineState, GitHubTableStateRow } from "../app/components/GitHubQueryState.tsx";
 import { JtcChrome } from "../app/components/JtcChrome.tsx";
@@ -16,7 +17,6 @@ import {
   createRepositoryScopedNumberRouteId,
   describeGitHubError,
   formatGitHubDateTime,
-  formatJapaneseEraDate,
   parseRepositoryRouteId,
   type GitHubCommitHistoryRepository,
   type GitHubCommitHistoryPageRepository,
@@ -43,7 +43,6 @@ import {
 const REPOSITORY_PAGE_SIZE = 20;
 const HISTORY_PAGE_SIZE = 100;
 const TAG_PAGE_SIZE = 5;
-const BAR_DAYS = 30;
 const DISPLAY_PAGE_SIZE = 10;
 const AUTHOR_RANKING_LIMIT = 5;
 
@@ -161,43 +160,6 @@ function getTagDate(ref: GitHubTagRef): string | null {
   return null;
 }
 
-function formatShortDate(value: string | null | undefined): string {
-  return formatJapaneseEraDate(value);
-}
-
-function buildCommitBars(
-  commits: ReadonlyArray<GitHubHistoryCommit>,
-): Array<{ readonly label: string; readonly count: number }> {
-  if (commits.length === 0) {
-    return [];
-  }
-
-  const latestDate = commits[0]?.committedDate ?? new Date().toISOString();
-  const end = new Date(latestDate);
-  end.setHours(0, 0, 0, 0);
-
-  const counts = new Map<string, number>();
-  for (const commit of commits) {
-    const current = new Date(commit.committedDate);
-    current.setHours(0, 0, 0, 0);
-    const key = current.toISOString().slice(0, 10);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-
-  const bars: Array<{ readonly label: string; readonly count: number }> = [];
-  for (let offset = BAR_DAYS - 1; offset >= 0; offset -= 1) {
-    const current = new Date(end);
-    current.setDate(end.getDate() - offset);
-    const key = current.toISOString().slice(0, 10);
-    bars.push({
-      label: formatShortDate(current.toISOString()),
-      count: counts.get(key) ?? 0,
-    });
-  }
-
-  return bars;
-}
-
 function buildAuthorRanking(
   commits: ReadonlyArray<GitHubHistoryCommit>,
 ): Array<{ readonly author: string; readonly count: number }> {
@@ -225,35 +187,6 @@ function hasActiveCommitFilters(filters: CommitFilterValues): boolean {
 
 function hasPageLocalCommitFilters(filters: CommitFilterValues): boolean {
   return filters.branch.trim().length > 0 || filters.query.trim().length > 0;
-}
-
-function parseDateInput(value: string, endOfDay: boolean): number | null {
-  if (value.trim().length === 0) {
-    return null;
-  }
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return null;
-  }
-
-  if (endOfDay) {
-    parsed.setHours(23, 59, 59, 999);
-  } else {
-    parsed.setHours(0, 0, 0, 0);
-  }
-
-  return parsed.getTime();
-}
-
-function toGitTimestamp(value: string, endOfDay: boolean): string | undefined {
-  const timestamp = parseDateInput(value, endOfDay);
-
-  if (timestamp === null) {
-    return undefined;
-  }
-
-  return new Date(timestamp).toISOString();
 }
 
 function getAuthorLoginLookup(value: string): string | null {

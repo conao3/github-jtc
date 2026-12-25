@@ -8,6 +8,7 @@
     "auth:broker:dev": "wrangler dev -c workers/github-auth-broker/wrangler.jsonc",
     "auth:broker:deploy": "wrangler deploy -c workers/github-auth-broker/wrangler.jsonc",
     "build": "vp build",
+    "test": "bun test",
     "check": "bun run scripts/check.ts",
     "check:vp": "vp check",
     "check:knip": "knip",

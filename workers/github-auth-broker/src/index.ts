@@ -5,9 +5,9 @@ interface Env {
 }
 
 interface ExchangeRequestBody {
-  readonly code?: string;
-  readonly redirectUri?: string;
-  readonly codeVerifier?: string;
+  readonly code: string;
+  readonly redirectUri: string;
+  readonly codeVerifier: string;
 }
 
 interface GitHubTokenSuccess {
@@ -73,30 +73,44 @@ function jsonResponse(
   });
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireString(body: Record<string, unknown>, key: string): string {
+  const value = body[key];
+
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`\`${key}\` is required.`);
+  }
+
+  return value;
+}
+
 async function parseRequestBody(request: Request): Promise<ExchangeRequestBody> {
+  let body: unknown;
+
   try {
-    return (await request.json()) as ExchangeRequestBody;
+    body = await request.json();
   } catch {
     throw new Error("Request body must be valid JSON.");
   }
+
+  if (!isRecord(body)) {
+    throw new Error("Request body must be a JSON object.");
+  }
+
+  return {
+    code: requireString(body, "code"),
+    redirectUri: requireString(body, "redirectUri"),
+    codeVerifier: requireString(body, "codeVerifier"),
+  };
 }
 
 async function exchangeCode(
   body: ExchangeRequestBody,
   env: Env,
 ): Promise<GitHubTokenSuccess | GitHubTokenError> {
-  if (body.code === undefined || body.code.length === 0) {
-    throw new Error("`code` is required.");
-  }
-
-  if (body.redirectUri === undefined || body.redirectUri.length === 0) {
-    throw new Error("`redirectUri` is required.");
-  }
-
-  if (body.codeVerifier === undefined || body.codeVerifier.length === 0) {
-    throw new Error("`codeVerifier` is required.");
-  }
-
   const response = await fetch(GITHUB_TOKEN_URL, {
     method: "POST",
     headers: {
@@ -112,7 +126,11 @@ async function exchangeCode(
     }),
   });
 
-  const payload = (await response.json()) as GitHubTokenSuccess | GitHubTokenError;
+  const payload = (await response.json().catch(() => null)) as GitHubTokenSuccess | GitHubTokenError | null;
+
+  if (!isRecord(payload)) {
+    return {};
+  }
 
   if (!response.ok) {
     const errorPayload = payload as GitHubTokenError;
@@ -162,7 +180,11 @@ const worker = {
       const body = await parseRequestBody(request);
       const payload = await exchangeCode(body, env);
 
-      if ("access_token" in payload && payload.access_token.length > 0) {
+      if (
+        "access_token" in payload &&
+        typeof payload.access_token === "string" &&
+        payload.access_token.length > 0
+      ) {
         return jsonResponse(
           {
             accessToken: payload.access_token,

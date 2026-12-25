@@ -28,18 +28,14 @@ This repository assumes the following deployment split:
 - `PAGES_BASE_PATH` optional
   Base path override when deploying somewhere other than a standard project site.
   If unset, it is derived from the repository name.
-- `PAGES_BASE_URL` optional
-  Full Pages URL used to derive the Worker's `ALLOWED_ORIGINS`.
-- `WORKER_ALLOWED_ORIGINS` optional
-  Comma-separated list of allowed origins for the Worker when you want to override
-  auto-detection explicitly. Use origin values only, for example
-  `https://conao3.github.io,http://localhost:5174`.
 - `APP_REDIRECT_URI` optional
   Set this only if you want to hard-code the GitHub App callback URL.
 
 ### Cloudflare Worker runtime secrets
 
 Configure `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `ALLOWED_ORIGINS` directly in the Cloudflare Worker settings for `github-jtc-auth-broker` (Variables and secrets). GitHub Actions requires no Cloudflare or app client secrets.
+
+`ALLOWED_ORIGINS` is a comma-separated list of origin values, for example `https://conao3.github.io,http://localhost:5174`. When it is empty, the Worker accepts only `localhost` and `127.0.0.1` origins.
 
 ### GitHub App settings
 
@@ -50,7 +46,7 @@ Configure `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, and `ALLOWED_ORIGI
 ### Workflows
 
 - `.github/workflows/build.yml`
-  Builds the site on pushes to `master` and on pull requests
+  Runs the offline tests and builds the site on pushes to `master` and on pull requests
 - `.github/workflows/deploy-pages.yml`
   Builds the site and deploys it to GitHub Pages in the `github-pages` environment
 - `.github/workflows/deploy-worker.yml`

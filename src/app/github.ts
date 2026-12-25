@@ -1,6 +1,7 @@
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 
 import { githubApolloClient, setGitHubAccessToken } from "./apollo.ts";
+import { getGitHubRestUrl } from "./runtime.ts";
 import {
   type CommitHistoryQuery,
   type CommitHistoryPageQuery,
@@ -120,21 +121,18 @@ export interface GitHubRepositoryScopedNumberCoordinates extends GitHubRepositor
   readonly number: number;
 }
 
-function getGitHubRestBaseUrl(): string {
-  return import.meta.env["VITE_GITHUB_REST_URL"]?.trim() ?? "https://api.github.com";
-}
-
 async function parseGitHubRestError(response: Response): Promise<string> {
-  const contentType = response.headers.get("content-type") ?? "";
+  const text = await response.text();
 
-  if (contentType.includes("application/json")) {
-    const payload = (await response.json()) as { message?: string };
-    if (typeof payload.message === "string" && payload.message.length > 0) {
+  try {
+    const payload = JSON.parse(text) as { readonly message?: unknown } | null;
+    if (typeof payload?.message === "string" && payload.message.length > 0) {
       return payload.message;
     }
+  } catch {
+    // Proxies can answer with a body that is not JSON.
   }
 
-  const text = await response.text();
   if (text.length > 0) {
     return text;
   }
@@ -156,7 +154,7 @@ async function executeGitHubRestRequest<TResponse>(
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set("X-GitHub-Api-Version", "2022-11-28");
 
-  const response = await fetch(new URL(path, getGitHubRestBaseUrl()).toString(), {
+  const response = await fetch(getGitHubRestUrl(path), {
     ...init,
     headers,
   });
@@ -327,14 +325,22 @@ export function createRepositoryScopedNumberRouteId(
   return `${encodeURIComponent(input.owner)}/${encodeURIComponent(input.name)}/${input.number}`;
 }
 
+function decodeRouteSegment(segment: string | undefined): string {
+  try {
+    return decodeURIComponent(segment ?? "");
+  } catch {
+    return "";
+  }
+}
+
 export function parseRepositoryRouteId(routeId: string | undefined): GitHubRepositoryCoordinates | null {
   if (routeId === undefined || routeId.length === 0) {
     return null;
   }
 
   const [ownerPart, namePart] = routeId.split("/", 2);
-  const owner = decodeURIComponent(ownerPart ?? "");
-  const name = decodeURIComponent(namePart ?? "");
+  const owner = decodeRouteSegment(ownerPart);
+  const name = decodeRouteSegment(namePart);
 
   if (owner.length === 0 || name.length === 0) {
     return null;
@@ -351,11 +357,11 @@ export function parseRepositoryScopedNumberRouteId(
   }
 
   const [ownerPart, namePart, numberPart] = routeId.split("/", 3);
-  const owner = decodeURIComponent(ownerPart ?? "");
-  const name = decodeURIComponent(namePart ?? "");
-  const number = Number(decodeURIComponent(numberPart ?? ""));
+  const owner = decodeRouteSegment(ownerPart);
+  const name = decodeRouteSegment(namePart);
+  const number = /^\d+$/.test(numberPart ?? "") ? Number(numberPart) : 0;
 
-  if (owner.length === 0 || name.length === 0 || !Number.isInteger(number) || number <= 0) {
+  if (owner.length === 0 || name.length === 0 || number <= 0) {
     return null;
   }
 

@@ -23,3 +23,6 @@ jobs:
           app-client-id: ${{ vars.APP_CLIENT_ID }}
           app-exchange-url: ${{ vars.APP_EXCHANGE_URL }}
           app-redirect-uri: ${{ vars.APP_REDIRECT_URI }}
+
+      - name: Test
+        run: bun run test

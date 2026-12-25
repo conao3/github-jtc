@@ -14,3 +14,12 @@ export function getPublicBasePath(): string {
 export function getAppOriginBaseUrl(): URL {
   return new URL(getPublicBasePath(), window.location.origin);
 }
+
+export function getGitHubGraphqlUrl(): string {
+  return import.meta.env.VITE_GITHUB_GRAPHQL_URL?.trim() || "https://api.github.com/graphql";
+}
+
+export function getGitHubRestUrl(path: string): string {
+  const baseUrl = import.meta.env.VITE_GITHUB_REST_URL?.trim() || "https://api.github.com";
+  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+}

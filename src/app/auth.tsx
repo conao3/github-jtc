@@ -183,7 +183,8 @@ export function normalizeRedirectTo(value: string | null | undefined): string {
     return "/";
   }
 
-  if (!value.startsWith("/") || value.startsWith("//")) {
+  // URL parsing drops tabs and newlines and reads a backslash as "/", so such a prefix can name another origin.
+  if (!value.startsWith("/") || /^\/[\t\n\r]*[\\/]/.test(value)) {
     return "/";
   }
 

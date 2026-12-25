@@ -52,7 +52,7 @@ const sections: SectionDefinition[] = [
         route: "/login",
         width: 1280,
         height: 648,
-        render: () => <LoginScreen />,
+        render: () => <LoginScreen redirectAuthenticated={false} />,
       },
     ],
   },

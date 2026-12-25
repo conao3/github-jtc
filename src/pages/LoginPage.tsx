@@ -53,7 +53,11 @@ const initialFormState: LoginFormState = {
   consentAccepted: false,
 };
 
-export function LoginScreen(): JSX.Element {
+export function LoginScreen({
+  redirectAuthenticated = true,
+}: {
+  readonly redirectAuthenticated?: boolean;
+}): JSX.Element {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const sessionQuery = useAuthSession();
@@ -74,10 +78,10 @@ export function LoginScreen(): JSX.Element {
   });
 
   useEffect(() => {
-    if (sessionQuery.data !== undefined && sessionQuery.data !== null) {
+    if (redirectAuthenticated && sessionQuery.data !== undefined && sessionQuery.data !== null) {
       void navigate(redirectTo, { replace: true });
     }
-  }, [navigate, redirectTo, sessionQuery.data]);
+  }, [navigate, redirectAuthenticated, redirectTo, sessionQuery.data]);
 
   async function handleDirectGitHubLogin(): Promise<void> {
     setGitHubLoginError(null);
