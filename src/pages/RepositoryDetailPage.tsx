@@ -266,6 +266,77 @@ function getRepositoryBrowserParentPath(path: string): string {
   return segments.slice(0, -1).join("/");
 }
 
+const FILE_ROW_HEIGHT = 40;
+const FILE_VIEWPORT_ROWS = 12;
+
+function FileTable<T extends { name: string }>({
+  hasParent,
+  entries,
+  children,
+  renderCells,
+}: {
+  readonly hasParent: boolean;
+  readonly entries: readonly T[];
+  readonly children: React.ReactNode;
+  readonly renderCells: (entry: T) => JSX.Element;
+}): JSX.Element {
+  const [scrollRow, setScrollRow] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const leadingRows = hasParent ? 2 : 1;
+  const large = entries.length > 200;
+  const windowed = large && !showAll;
+  // Keep a viewport on either side for scrolling and keyboard navigation.
+  const start = windowed ? Math.max(0, Math.min(scrollRow, entries.length) - FILE_VIEWPORT_ROWS) : 0;
+  const end = windowed ? Math.min(entries.length, scrollRow + 2 * FILE_VIEWPORT_ROWS) : entries.length;
+
+  return (
+    <>
+      {large && (
+        <label className="flex items-center gap-1 px-2 py-1">
+          <input
+            type="checkbox"
+            checked={showAll}
+            onChange={(event) => {
+              setShowAll(event.target.checked);
+              setScrollRow(0);
+            }}
+          />
+          全件表示
+        </label>
+      )}
+      <div
+        key={String(windowed)}
+        className={windowed ? "overflow-auto whitespace-nowrap" : undefined}
+        style={windowed ? { maxHeight: FILE_VIEWPORT_ROWS * FILE_ROW_HEIGHT } : undefined}
+        onScroll={
+          windowed
+            ? (event) => setScrollRow(Math.floor(event.currentTarget.scrollTop / FILE_ROW_HEIGHT))
+            : undefined
+        }
+      >
+        <table className={TABLE_CLASS} aria-rowcount={windowed ? entries.length + leadingRows : undefined}>
+          {children}
+          <tbody>
+            {start > 0 && <tr aria-hidden="true" style={{ height: start * FILE_ROW_HEIGHT }} />}
+            {entries.slice(start, end).map((entry, index) => (
+              <tr
+                key={entry.name}
+                aria-rowindex={windowed ? leadingRows + start + index + 1 : undefined}
+                style={windowed ? { height: FILE_ROW_HEIGHT } : undefined}
+              >
+                {renderCells(entry)}
+              </tr>
+            ))}
+            {end < entries.length && (
+              <tr aria-hidden="true" style={{ height: (entries.length - end) * FILE_ROW_HEIGHT }} />
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 export function RepositoryDetailScreen({
   repoId = "payment-system-core",
 }: {
@@ -653,7 +724,33 @@ export function RepositoryDetailScreen({
             />
           ) : browserBlob === null ? (
             <>
-              <table className={TABLE_CLASS}>
+              <FileTable
+                key={browserPath}
+                entries={sortedEntries}
+                hasParent={browserPath.length > 0}
+                renderCells={(entry) => {
+                  const nextPath = browserPath.length === 0 ? entry.name : `${browserPath}/${entry.name}`;
+
+                  return (
+                    <>
+                      <td className={MONO_CLASS}>
+                        <span>{entry.type === "tree" ? "📁 " : "📄 "}</span>
+                        <Link to={createFileBrowserSearch(nextPath)} className={TEXT_LINK_CLASS}>
+                          {entry.name}
+                        </Link>
+                      </td>
+                      <td className="text-center whitespace-nowrap">{getEntryKindLabel(entry.type)}</td>
+                      <td className={clsx("text-right", MONO_CLASS)}>
+                        {entry.object?.__typename === "Blob"
+                          ? formatGitHubByteSize(entry.object.byteSize)
+                          : "－"}
+                      </td>
+                      <td className={clsx("text-center", MONO_CLASS)}>{entry.mode}</td>
+                      <td className={MONO_CLASS}>{entry.oid.slice(0, 12)}</td>
+                    </>
+                  );
+                }}
+              >
                 <thead>
                   <tr>
                     <th>名前</th>
@@ -684,32 +781,9 @@ export function RepositoryDetailScreen({
                       title="表示可能なファイルがありません。"
                       detail="このフォルダは空か、このトークンではツリーを参照できません。"
                     />
-                  ) : (
-                    sortedEntries.map((entry) => {
-                      const nextPath = browserPath.length === 0 ? entry.name : `${browserPath}/${entry.name}`;
-
-                      return (
-                        <tr key={entry.oid}>
-                          <td className={MONO_CLASS}>
-                            <span>{entry.type === "tree" ? "📁 " : "📄 "}</span>
-                            <Link to={createFileBrowserSearch(nextPath)} className={TEXT_LINK_CLASS}>
-                              {entry.name}
-                            </Link>
-                          </td>
-                          <td className="text-center whitespace-nowrap">{getEntryKindLabel(entry.type)}</td>
-                          <td className={clsx("text-right", MONO_CLASS)}>
-                            {entry.object?.__typename === "Blob"
-                              ? formatGitHubByteSize(entry.object.byteSize)
-                              : "－"}
-                          </td>
-                          <td className={clsx("text-center", MONO_CLASS)}>{entry.mode}</td>
-                          <td className={MONO_CLASS}>{entry.oid.slice(0, 12)}</td>
-                        </tr>
-                      );
-                    })
-                  )}
+                  ) : null}
                 </tbody>
-              </table>
+              </FileTable>
 
               <div className="border-t border-t-slate-300 bg-slate-50 px-1.5 py-1 text-xs text-slate-600">
                 {browserPath.length === 0 ? "ルートツリー" : `${browserPath} フォルダ`}:{" "}
