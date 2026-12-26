@@ -1,6 +1,7 @@
 import type { TypedDocumentNode } from "@graphql-typed-document-node/core";
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/client";
 import { RetryLink } from "@apollo/client/link/retry";
+import { getOperationAST } from "graphql";
 
 import { getGitHubGraphqlUrl } from "./runtime.ts";
 
@@ -31,8 +32,8 @@ function createGitHubApolloClient(): ApolloClient {
     },
     attempts: {
       max: 2,
-      retryIf: (error) => {
-        if (!error) {
+      retryIf: (error, operation) => {
+        if (!error || getOperationAST(operation.query, operation.operationName)?.operation !== "query") {
           return false;
         }
 
@@ -54,7 +55,6 @@ function createGitHubApolloClient(): ApolloClient {
 
   const httpLink = new HttpLink({
     uri: getGitHubGraphqlUrl(),
-    fetch,
   });
 
   const client = new ApolloClient({

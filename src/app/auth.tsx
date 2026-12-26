@@ -1,3 +1,4 @@
+import { CombinedGraphQLErrors, ServerError } from "@apollo/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
@@ -191,7 +192,30 @@ export function normalizeRedirectTo(value: string | null | undefined): string {
   return value;
 }
 
-async function loadAuthSession(): Promise<AuthSession | null> {
+function isAuthFailure(error: unknown): boolean {
+  if (ServerError.is(error)) {
+    const { statusCode, response } = error;
+    return (
+      statusCode === 401 ||
+      (statusCode === 403 &&
+        response.headers.get("x-ratelimit-remaining") !== "0" &&
+        !response.headers.has("retry-after") &&
+        !/rate limit/i.test(error.bodyText))
+    );
+  }
+
+  return (
+    CombinedGraphQLErrors.is(error) &&
+    error.errors.some(
+      ({ extensions, message }) =>
+        extensions?.["code"] === "UNAUTHENTICATED" ||
+        extensions?.["code"] === "INVALID_TOKEN" ||
+        message === "Bad credentials",
+    )
+  );
+}
+
+export async function loadAuthSession(): Promise<AuthSession | null> {
   const stored = getStoredSession();
 
   if (stored === null) {
@@ -225,7 +249,11 @@ async function loadAuthSession(): Promise<AuthSession | null> {
     };
 
     return storeSession(session);
-  } catch {
+  } catch (error) {
+    if (!isAuthFailure(error)) {
+      return stored;
+    }
+
     clearStoredSession();
     return null;
   }
